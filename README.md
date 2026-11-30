@@ -1,106 +1,127 @@
-# NFHunter — app móvil
+[2:55 p. m., 30/11/2026] Andres: # NFHunter · App móvil
 
-Frontend en React Native + Expo del juego ARG NFHunter. Hoy implementa la capa
-de conexión con el backend y la autenticación (registro, ingreso y sesión
-persistente).
+Juego de exploración urbana en Manizales: busca etiquetas NFC o QR en la ciudad, valida tu presencia con GPS, colecciona cartas y sube en el ranking.
 
-## Arrancar
+> "Cada esquina guarda una historia. Cada tag, un trofeo."
 
-```bash
-npm install
-cp .env.example .env     # y ajustar la IP (ver abajo)
-npm start                # luego: a (Android), i (iOS), w (web)
-```
+*APK:* PENDIENTE (enlace)
+*Backend:* https://github.com/AndresM15/NFHunter_Backend
+*API desplegada:* https://nfhunter-backend.onrender.com/api/docs
 
-## Cambiar la IP del backend
+## Integrantes
+Daniel Espitia, Felipe Tarapues, Luis García y Andrés Montoya.
 
-La dirección del servidor vive en **un solo lugar**: la variable
-`EXPO_PUBLIC_API_URL` del archivo `.env`.
+## Funcionalidades
+- *Jugador:* eventos, escaneo por NFC, QR o código, mapa, acertijos, álbum, ranking, tarjeta compartible, chat y recordatorio de eventos.
+- *Administrador:* panel, gestión de eventos, etiquetas y usuarios, y moderación del chat.
 
-```
-EXPO_PUBLIC_API_URL=http://192.168.114.241:3000
-```
+## Arquitectura
 
-Esa IP es la del computador donde corre el backend y **cambia cada vez que se
-reconecta al WiFi**. Para averiguar la actual:
+text
+App Expo  ── HTTPS (REST) y Socket.io…
+[2:58 p. m., 30/11/2026] Andres: # NFHunter · App móvil
 
-```bash
-hostname -I          # Linux
-ipconfig getifaddr en0   # macOS
-```
+Juego de exploración urbana en Manizales: busca etiquetas NFC o QR en la ciudad, valida tu presencia con GPS, colecciona cartas y sube en el ranking.
 
-Cuál usar depende de dónde corra la app:
+> "Cada esquina guarda una historia. Cada tag, un trofeo."
 
-| Entorno | Base URL |
+- *APK:* PENDIENTE
+- *Backend:* https://github.com/AndresM15/NFHunter_Backend
+- *API desplegada:* https://nfhunter-backend.onrender.com/api/docs
+
+*Integrantes:* Daniel Espitia, Felipe Tarapues, Luis García y Andrés Montoya.
+
+## Funcionalidades
+
+### Jugador
+| Pestaña | Qué permite |
 |---|---|
-| Dispositivo físico con Expo Go (mismo WiFi) | `http://<IP-DEL-COMPUTADOR>:3000` |
-| Emulador de Android | `http://10.0.2.2:3000` |
-| Simulador de iOS | `http://localhost:3000` |
-| Web (`npm run web`) | `http://localhost:3000` |
+| Eventos | Eventos en curso, próximos y finalizados, con avance y chat de cada uno |
+| Escanear | Registrar un tag por NFC (solo Android), QR o código escrito, y ver la carta ganada |
+| Mapa | Posición del jugador y tags con ubicación visible, marcados si ya los encontró |
+| Chat | Sala general y salas por evento, en vivo |
+| Ranking | Puntaje general o por evento |
+| Perfil | Foto, estadísticas, álbum de cartas y tarjeta de cazador para compartir |
 
-`localhost` **no** sirve desde un celular ni desde el emulador de Android:
-apunta al propio dispositivo, no al computador.
+- *Botón flotante "Escanear":* en la lista de eventos, abre la cámara directamente.
+- *Acertijos:* en un evento en curso, responder la pista de un tag oculto revela su ubicación.
+- *Recordatorios:* en un evento próximo, "Recordarme 1 h antes" programa una notificación local. Al tocarla se abre el evento. Se cancela o reprograma si el evento cambia.
+- *Permisos:* si se niega la cámara o la ubicación, la app lo explica y lleva a Ajustes.
 
-Dos detalles:
+### Administrador
+Panel de resumen, gestión de eventos, tags (con acertijo y QR) y usuarios, y moderación del chat.
 
-- La URL va **sin `/api`**. El backend no define un prefijo global, así que sus
-  rutas son `/auth/login` y `/auth/register`. (`/api/docs` es solo Swagger.)
-- Al cambiar `.env` hay que **recargar la app por completo** (sacudir el
-  dispositivo → Reload). No basta con guardar el archivo.
+## Arquitectura
 
-Si `.env` no existe, la app usa el valor de respaldo que está en
-[`src/config/env.ts`](src/config/env.ts).
+text
+App Expo ── REST (HTTPS) y Socket.io ──▶️ API NestJS (Render) ──▶️ PostgreSQL + PostGIS (Neon)
+   ├── Google Maps (mapa en Android)
+   └── Notificaciones locales (en el dispositivo)
 
-## Levantar el backend
 
-```bash
-cd ~/Documentos/NFHunter_Backend
-docker compose up -d    # PostgreSQL + PostGIS en el puerto 5434
-npm run start:dev       # API en el puerto 3000
-```
+Flujo por capas: app/ (rutas) → src/components/ (vista) → src/hooks/ (lógica) → src/api/ (endpoints; client.ts es el único que usa fetch).
 
-Para comprobar que responde: `curl http://localhost:3000` devuelve texto plano.
-La documentación a mano está en `http://localhost:3000/api/docs` (los schemas
-salen vacíos: el plugin de `@nestjs/swagger` no está activado).
-
-## Cómo está organizado
-
-Cada capa hace una sola cosa:
-
-```
-ruta (app/)  ->  componente (src/components/)  ->  hook (src/hooks/)  ->  API (src/api/)  ->  fetch
- solo monta        solo pinta                       estado y lógica      endpoints          client.ts
-```
-
-| Carpeta | Qué hay |
+| Carpeta | Contenido |
 |---|---|
-| `app/` | Las rutas (expo-router). Cada archivo solo monta un componente; si la ruta tiene parámetros, los lee y se los pasa. |
-| `src/components/` | La vista, por dominio: `ui` (piezas genéricas), `auth`, `events`, `tags`, `users`, `panel`, `player`, `chat`, `profile`, `navigation`. |
-| `src/hooks/` | Toda la lógica con estado: cargar datos, filtros, formularios, guardar, eliminar, permisos. Un hook por tarea (`useTags`, `useCreateForm`, `useEventEditor`...). |
-| `src/api/` | La única capa que habla con el servidor. `client.ts` es el único archivo que usa `fetch`: centraliza el token, el tiempo máximo de espera y los mensajes de error. |
-| `src/utils/` | Funciones puras, sin estado: formatos, conversión formulario <-> DTO, háptica, diálogos. |
-| `src/session/` | Sesión: contexto de React, guardado del token y lectura del JWT. |
-| `src/config/` | La dirección del backend y el tiempo máximo de espera. |
-| `src/theme/` | Tokens de diseño (`dict_style.md`) y estilo de la navegación. |
-| `src/types.ts` | El contrato con la API, en tipos. |
+| app/ | Rutas de expo-router |
+| src/components/ | Componentes por dominio |
+| src/session/ | Sesión; token en SecureStore |
+| src/theme/ | Tokens de diseño |
+| src/utils/ | NFC, notificaciones, escaneo y formatos |
+| src/config/ | Dirección del backend |
+| src/types.ts | Contrato con la API |
 
-Los imports usan el alias `@/` (`@/components/...`, `@/hooks/...`), que apunta a `src/`.
+*Stack:* TypeScript, Expo SDK 57, React Native 0.86, expo-router, NativeWind, react-hook-form, react-native-maps, react-native-nfc-manager, expo-camera, expo-location, expo-notifications y socket.io-client.
 
-## Sobre la sesión
+## Instalación
 
-- El token se guarda en el **llavero del sistema** (`expo-secure-store`). En web
-  no existe SecureStore, así que ahí cae a `localStorage`.
-- Dura **7 días**. Al abrir la app se lee el token guardado y se revisa su fecha
-  de vencimiento *localmente*: el backend no tiene ningún endpoint protegido
-  contra el cual validarlo. Si ya venció, se borra y se pide entrar de nuevo.
-- El registro devuelve el token directamente, así que **no hay que iniciar
-  sesión después de crear la cuenta**.
+Requisitos: Node.js, Android SDK y un celular Android.
 
-## Límites conocidos del backend
+bash
+git clone https://github.com/LuisEduardo002/FrontMoviles.git
+cd FrontMoviles
+npm ci
+cp .env.example .env
+npx expo run:android
 
-- Los únicos endpoints que existen son `POST /auth/register`, `POST /auth/login`
-  y `GET /`. No hay perfil, ni tags, ni escaneos.
-- La respuesta de `/auth` trae solo `id`, `email` y `role`. **El `nickname`, los
-  puntos y el nivel no se pueden mostrar** hasta que el backend los devuelva.
-- El servidor no valida el cuerpo de las peticiones: si falta un campo responde
-  `500`, no `400`. Por eso los formularios validan antes de enviar.
+
+Con el development build ya instalado:
+
+bash
+npx expo start --dev-client
+
+
+NFC, mapa y notificaciones se prueban en una compilación propia, no en Expo Go.
+
+## Variables de entorno
+
+| Variable | Descripción |
+|---|---|
+| EXPO_PUBLIC_API_URL | URL del backend, sin / final. Producción: https://nfhunter-backend.onrender.com |
+| GOOGLE_MAPS_ANDROID_KEY | Clave de Maps SDK for Android; sin ella el mapa se ve gris |
+
+El archivo .env no se sube al repositorio.
+
+## Generar el APK
+
+1. Crear ambas variables en el entorno preview de EAS.
+2. Agregar "environment": "preview" al perfil preview de eas.json.
+3. Compilar:
+
+bash
+npx eas-cli build --platform android --profile preview
+
+
+## Verificación
+
+bash
+npx tsc --noEmit
+
+
+## Diseño
+Estilo cyberpunk en modo oscuro. Ver dict_style.md y ESTILOS.md; los tokens están en src/theme/tokens.js.
+
+## Limitaciones
+- La lectura NFC es solo para Android.
+- No hay notificaciones push; los recordatorios son locales.
+- El servidor gratuito puede tardar cerca de un minuto en despertar.
