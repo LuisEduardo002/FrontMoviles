@@ -1,4 +1,4 @@
-[2:55 p. m., 30/11/2026] Andres: # NFHunter · App móvil
+# NFHunter · App móvil
 
 Juego de exploración urbana en Manizales: busca etiquetas NFC o QR en la ciudad, valida tu presencia con GPS, colecciona cartas y sube en el ranking.
 
