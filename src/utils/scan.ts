@@ -23,7 +23,11 @@ export function codeFromQr(data: string): string {
 
 /** La posición del jugador al escanear: el servidor mide la distancia al tag. */
 export async function currentPosition() {
-  const permission = await Location.requestForegroundPermissionsAsync();
+  // Solo se pide el permiso si falta: en algunos celulares (XOS) pedirlo estando
+  // concedido abre el controlador de permisos, la app pasa a segundo plano y el
+  // mapa, que escucha ese regreso, vuelve a pedir la posición en bucle.
+  let permission = await Location.getForegroundPermissionsAsync();
+  if (!permission.granted) permission = await Location.requestForegroundPermissionsAsync();
   if (!permission.granted) throw new PermissionDeniedError('location');
 
   let timer: ReturnType<typeof setTimeout> | undefined;

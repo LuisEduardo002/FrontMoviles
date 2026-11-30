@@ -33,6 +33,8 @@ export function useUserLocation() {
   const mounted = useRef(true);
   // Si el usuario reintenta mientras el GPS anterior sigue vivo, gana el último.
   const requestId = useRef(0);
+  // Hay una lectura en curso: el regreso desde segundo plano no abre otra.
+  const locating = useRef(false);
 
   useEffect(() => {
     // En StrictMode el efecto se monta, se limpia y se vuelve a montar: hay que
@@ -45,6 +47,7 @@ export function useUserLocation() {
 
   const locate = useCallback(async (ask: boolean) => {
     const id = ++requestId.current;
+    locating.current = true;
     setLocating(true);
     setError(null);
     try {
@@ -73,6 +76,7 @@ export function useUserLocation() {
         setPosition(null);
       } else setError((failure as Error).message);
     } finally {
+      if (id === requestId.current) locating.current = false;
       if (mounted.current && id === requestId.current) setLocating(false);
     }
   }, []);
@@ -82,9 +86,14 @@ export function useUserLocation() {
   }, [locate]);
 
   // Al volver de Ajustes el permiso pudo cambiar: se relee sin volver a preguntar.
+  // Solo cuenta el regreso real desde segundo plano, y no mientras ya se está
+  // buscando la posición: así un 'active' repetido no encadena lecturas del GPS.
   useEffect(() => {
+    let previous = AppState.currentState;
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void locate(false);
+      const returned = state === 'active' && previous !== 'active';
+      previous = state;
+      if (returned && !locating.current) void locate(false);
     });
     return () => subscription.remove();
   }, [locate]);
