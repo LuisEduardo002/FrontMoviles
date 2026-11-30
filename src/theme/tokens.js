@@ -14,7 +14,7 @@ const colors = {
   secondary: '#22D3EE',
   danger: '#FF2A2A',
   disabled: '#374151',
-  disabledText: '#6B7280',
+  disabledText: '#A7AFBC',
   ink: '#E5E7EB',
   inkInverted: '#0B1220',
 };

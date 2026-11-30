@@ -99,7 +99,7 @@ fontSize: {
 | `text-on-primary` | `#0B1220` | Texto/ícono sobre fondos `primary` (contraste) |
 | `danger` | `#FF2A2A` | Error, scan fallido, GPS inválido, inputs inválidos (Rojo neón) |
 | `disabled-bg` | `#374151` | Fondo de elementos deshabilitados (Gris opaco) |
-| `disabled-text` | `#6B7280` | Texto de elementos deshabilitados |
+| `disabled-text` | `#A7AFBC` | Texto de elementos deshabilitados |
 
 **NativeWind (Tailwind) — sugerido `tailwind.config.js`:**
 
@@ -110,7 +110,7 @@ colors: {
   primary: '#39FF14',
   secondary: '#22D3EE',
   danger: '#FF2A2A',
-  disabled: { DEFAULT: '#374151', text: '#6B7280' },
+  disabled: { DEFAULT: '#374151', text: '#A7AFBC' },
   ink: { DEFAULT: '#E5E7EB', inverted: '#0B1220' },
 },
 ```
@@ -130,7 +130,7 @@ colors: {
 |---|---|---|---|---|
 | Default | `#39FF14` | `#0B1220`, `button` | `rounded-full` (999px) | Sin sombra |
 | Pressed / Active | `#39FF14` a 80% opacidad (o `#2ECC0F`) | `#0B1220` | igual | `shadow-inner`, **haptic fuerte** |
-| Disabled | `#374151` | `#6B7280` | igual | Sin sombra, sin haptic |
+| Disabled | `#374151` | `#A7AFBC` | igual | Sin sombra, sin haptic |
 
 ```tsx
 // Default
@@ -143,7 +143,7 @@ className="items-center rounded-full bg-primary px-6 py-4 active:opacity-80 disa
 |---|---|---|---|
 | Default | Transparente | `2px` `#22D3EE` | `#22D3EE` |
 | Pressed | `#22D3EE` a 15% opacidad | `2px` `#22D3EE` | `#22D3EE` |
-| Disabled | Transparente | `2px` `#374151` | `#6B7280` |
+| Disabled | Transparente | `2px` `#374151` | `#A7AFBC` |
 
 ```tsx
 className="items-center rounded-full border-2 border-secondary bg-transparent px-6 py-4 active:bg-secondary/15 disabled:border-disabled disabled:text-disabled-text"
@@ -238,7 +238,7 @@ module.exports = {
         primary: '#39FF14',
         secondary: '#22D3EE',
         danger: '#FF2A2A',
-        disabled: { DEFAULT: '#374151', text: '#6B7280' },
+        disabled: { DEFAULT: '#374151', text: '#A7AFBC' },
         ink: { DEFAULT: '#E5E7EB', inverted: '#0B1220' },
       },
       fontFamily: {
