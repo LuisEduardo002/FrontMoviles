@@ -4,7 +4,7 @@ Juego de exploración urbana en Manizales: busca etiquetas NFC o QR en la ciudad
 
 > "Cada esquina guarda una historia. Cada tag, un trofeo."
 
-*APK:* PENDIENTE (enlace)
+*APK:* https://github.com/LuisEduardo002/FrontMoviles/releases/download/v1.0/NFHunter-v1.0.apk
 *Backend:* https://github.com/AndresM15/NFHunter_Backend
 *API desplegada:* https://nfhunter-backend.onrender.com/api/docs
 
