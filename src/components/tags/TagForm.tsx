@@ -69,7 +69,7 @@ export default function TagForm({
           name="latitude"
           label="Latitud"
           keyboardType="numbers-and-punctuation"
-          placeholder="4.7110"
+          placeholder="5.0601"
           rules={{ required: 'La latitud es obligatoria', validate: validateLatitude }}
         />
         <Field
@@ -77,7 +77,7 @@ export default function TagForm({
           name="longitude"
           label="Longitud"
           keyboardType="numbers-and-punctuation"
-          placeholder="-74.0721"
+          placeholder="-75.4925"
           rules={{ required: 'La longitud es obligatoria', validate: validateLongitude }}
         />
       </FormSection>

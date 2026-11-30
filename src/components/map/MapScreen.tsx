@@ -14,12 +14,12 @@ import type { PlayerTag } from '@/types';
 import { plural } from '@/utils/format';
 import { hapticTap } from '@/utils/haptics';
 
-/** Punto de partida si todavía no hay GPS ni tags; la cámara se ajusta al llegar. */
+/** Punto de partida (El Cable, Manizales) si todavía no hay GPS ni tags; la cámara se ajusta al llegar. */
 const DEFAULT_REGION: Region = {
-  latitude: 4.711,
-  longitude: -74.0721,
-  latitudeDelta: 0.08,
-  longitudeDelta: 0.08,
+  latitude: 5.0601,
+  longitude: -75.4925,
+  latitudeDelta: 0.04,
+  longitudeDelta: 0.04,
 };
 
 /** Cámara cómoda para el jugador, más cerrada que el fallback. */
