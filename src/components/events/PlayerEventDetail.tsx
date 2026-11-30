@@ -5,10 +5,13 @@ import PlayerTagCard from '@/components/tags/PlayerTagCard';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
+import Notice from '@/components/ui/Notice';
 import ProgressBar from '@/components/ui/ProgressBar';
 import { EmptyState, ErrorScreen, LoadingScreen } from '@/components/ui/Screen';
 import { Body, Caption, Heading } from '@/components/ui/Typography';
+import { useEventNotification } from '@/hooks/useEventNotification';
 import { usePlayerEvent } from '@/hooks/usePlayerEvent';
+import { PlayerEventDetailToken, ScrollScreenToken } from '@/theme/Token';
 import { colors } from '@/theme/tokens';
 import { PHASE_LABEL, PHASE_TONE } from '@/utils/events';
 import { formatDateTime } from '@/utils/format';
@@ -18,15 +21,18 @@ import { formatDateTime } from '@/utils/format';
  * faltan. La carga vive en `usePlayerEvent`.
  */
 export default function PlayerEventDetail({ id }: { id: string }) {
-  const { event, tags, phase, found, isLoading, isRefreshing, error, refresh } = usePlayerEvent(id);
+  const { event, tags, phase, found, isLoading, isRefreshing, error, refresh, revealTag } = usePlayerEvent(id);
+  const reminder = useEventNotification(event);
 
   if (isLoading) return <LoadingScreen />;
   if (!event || !phase) return <ErrorScreen message={error ?? 'Evento no encontrado.'} />;
 
   return (
     <ScrollView
-      className="flex-1 bg-canvas"
-      contentContainerClassName="gap-4 p-3 pb-6"
+      className={ScrollScreenToken.container}
+      contentContainerClassName={ScrollScreenToken.content}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       refreshControl={
         <RefreshControl refreshing={isRefreshing} onRefresh={refresh} tintColor={colors.primary} />
       }>
@@ -41,9 +47,32 @@ export default function PlayerEventDetail({ id }: { id: string }) {
       </Card>
 
       {phase !== 'ended' && (
-        <View className="gap-3">
+        <View className={PlayerEventDetailToken.actions}>
           {phase === 'live' && (
             <Button text="Escanear un tag" icon="qrcode-scan" onPress={() => router.navigate('/(tabs)/scan')} />
+          )}
+          {phase === 'upcoming' && (
+            <>
+              <Button
+                text={
+                  reminder.scheduledAt
+                    ? 'Cancelar recordatorio'
+                    : reminder.isBusy
+                      ? 'Programando…'
+                      : 'Recordarme 1 h antes'
+                }
+                icon={reminder.scheduledAt ? 'bell-off-outline' : 'bell-ring-outline'}
+                variant={reminder.scheduledAt ? 'secondary' : 'primary'}
+                disabled={reminder.isBusy}
+                onPress={() => void reminder.toggle()}
+              />
+              {!!reminder.scheduledAt && (
+                <Notice
+                  tone="success"
+                  message={`Recordatorio activo para el ${formatDateTime(reminder.scheduledAt.toISOString())}.`}
+                />
+              )}
+            </>
           )}
           <Button
             text="Chat del evento"
@@ -60,7 +89,14 @@ export default function PlayerEventDetail({ id }: { id: string }) {
       {tags.length === 0 ? (
         <EmptyState icon="nfc-variant-off" title="Sin tags todavía" message="Este evento aún no tiene tags publicados." />
       ) : (
-        tags.map((tag) => <PlayerTagCard key={tag.id} tag={tag} canHunt={phase === 'live'} />)
+        tags.map((tag) => (
+          <PlayerTagCard
+            key={tag.id}
+            tag={tag}
+            canHunt={phase === 'live'}
+            onRiddleSolved={revealTag}
+          />
+        ))
       )}
     </ScrollView>
   );
@@ -68,9 +104,9 @@ export default function PlayerEventDetail({ id }: { id: string }) {
 
 function Schedule({ label, date }: { label: string; date: string }) {
   return (
-    <View className="flex-row items-center gap-2">
-      <MaterialDesignIcons name="clock-outline" size={18} color={colors.secondary} />
-      <Text className="font-body-semibold text-body text-ink">{label}</Text>
+    <View className={PlayerEventDetailToken.dateRow}>
+      <MaterialDesignIcons name="clock-outline" size={PlayerEventDetailToken.iconSize} color={colors.secondary} />
+      <Text className={PlayerEventDetailToken.dateLabel}>{label}</Text>
       <Caption>{formatDateTime(date)}</Caption>
     </View>
   );

@@ -20,6 +20,21 @@ para las props que no aceptan clases (`tintColor`, colores de íconos,
 **Nunca escribas un hex en un componente.** Usa la clase (`bg-canvas`) o el
 token (`colors.primary`).
 
+`src/theme/Token.ts` junta las clases de cada componente: un objeto por
+componente (`ButtonToken`, `CardToken`, `ScanCameraToken`...) con una clave
+por parte (`container`, `title`, `iconSize`...). Los componentes no escriben
+clases, las leen de ahí:
+
+```tsx
+<View className={CardToken.container}>
+<Text className={`${ChipToken.label} ${ChipToken.labelState[state]}`}>
+```
+
+Si cambias cómo se ve algo, cámbialo en `Token.ts`. Las variantes son mapas
+(`tone`, `state`, `size`): el componente elige la clave, no arma la clase.
+Un componente nuevo agrega su propio `XxxToken` en la sección que le toca
+(átomos, moléculas, organismos o pantallas).
+
 | Clase | Uso |
 |---|---|
 | `bg-canvas` | Fondo de toda pantalla |
@@ -105,6 +120,7 @@ su carpeta (`events/`, `tags/`, `player/`...).
 | `ProgressBar` | "3 de 5 tags" con su barra. |
 | `ChatBubble` | Mensaje del chat; los propios a la derecha. |
 | `TagQr` | QR imprimible del código de un tag. |
+| `AlertHost` | Pinta las alertas de `showAlert` y `confirmDestructive`. Va solo en `navigation/AppRoot.tsx`. |
 
 ---
 
@@ -151,8 +167,15 @@ la validación falla, y `Field` enfoca el primer campo con error.
 
 ## Lo que no se usa
 
-- `Alert.alert`: no funciona en web. Para confirmar una eliminación usa
-  `confirmDestructive` (`src/utils/dialog.ts`); para avisar, `Notice`.
+- `Alert.alert` ni el `confirm` del navegador: se ven como el sistema y
+  `Alert.alert` no funciona en web. Usa las alertas propias de
+  `src/utils/dialog.ts`, que pinta `AlertHost`:
+  - `confirmDestructive(título, mensaje, 'Borrar')` antes de eliminar.
+  - `showAlert({ title, message, tone, confirmText, cancelText })` para
+    cualquier otro aviso; `tone` es `danger`, `success` o `info`. Las dos
+    devuelven `true` si el usuario tocó el botón principal.
+
+  Para un error o un "Cambios guardados" dentro de la pantalla, `Notice`.
 - `Pressable` con `Keyboard.dismiss` envolviendo la pantalla: `FormScreen` ya
   cierra el teclado al tocar fuera de un campo.
 - Colores de Tailwind por defecto (`text-white`, `text-neutral-400`,

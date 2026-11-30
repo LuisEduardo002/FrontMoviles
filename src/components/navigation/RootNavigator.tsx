@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { useNotificationLifecycle } from '@/hooks/useNotificationLifecycle';
 import { useSession } from '@/session/context';
 import { stackScreenOptions } from '@/theme/navigation';
 
@@ -14,6 +15,8 @@ SplashScreen.preventAutoHideAsync();
  */
 export default function RootNavigator() {
   const { user, isLoading } = useSession();
+
+  useNotificationLifecycle(!!user, isLoading);
 
   // El splash se mantiene mientras se busca la sesión guardada: así no parpadea el login.
   useEffect(() => {

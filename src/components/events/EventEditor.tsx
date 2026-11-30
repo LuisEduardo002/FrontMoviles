@@ -19,7 +19,7 @@ export default function EventEditor({ id }: { id: string }) {
   return (
     <FormScreen>
       <Stack.Screen options={{ title: editor.event.name }} />
-      <EventForm control={editor.control} getStartDate={editor.getStartDate} />
+      <EventForm control={editor.control} />
 
       <Notice message={editor.error} />
       {editor.saved && <Notice tone="success" message="Cambios guardados." />}

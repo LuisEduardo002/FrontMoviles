@@ -124,7 +124,7 @@ export interface AdminEvent {
   id: string;
   name: string;
   description: string | null;
-  /** ISO 8601 (`2026-03-01`). En formularios se captura como texto YYYY-MM-DD. */
+  /** ISO 8601. En formularios se captura como fecha YYYY-MM-DD y hora HH:MM. */
   startDate: string;
   endDate: string;
   isActive: boolean;
@@ -166,6 +166,7 @@ export interface NfcTag {
   longitude: number;
   isHidden: boolean;
   clueText: string | null;
+  riddleAnswer: string | null;
   cardTitle: string | null;
   cardImageUrl: string | null;
   cardFunFact: string | null;
@@ -182,6 +183,7 @@ export interface CreateTagDto {
   pointsReward?: number;
   isHidden?: boolean;
   clueText?: string;
+  riddleAnswer?: string;
   cardTitle?: string;
   cardImageUrl?: string;
   cardFunFact?: string;
@@ -214,17 +216,26 @@ export interface PlayerTag {
   name: string;
   description: string | null;
   pointsReward: number;
-  /** null si el tag es oculto: el jugador solo tiene la pista. */
+  /** null si el tag es oculto y el jugador aún no resuelve su acertijo: solo tiene la pista. */
   latitude: number | null;
   longitude: number | null;
   isHidden: boolean;
   clueText: string | null;
+  hasRiddle: boolean;
+  riddleSolved: boolean;
   eventId: string | null;
   foundByMe: boolean;
   foundAt: string | null;
   cardTitle: string | null;
   cardImageUrl: string | null;
   cardFunFact: string | null;
+}
+
+/** Respuesta de POST /nfc-tags/:id/solve-riddle cuando el jugador acierta. */
+export interface SolveRiddleResult {
+  solved: boolean;
+  latitude: number;
+  longitude: number;
 }
 
 /** POST /scans. La ubicación se toma del GPS al enviar. */

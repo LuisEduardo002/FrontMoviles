@@ -1,7 +1,8 @@
 import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons';
 import { router } from 'expo-router';
-import type { ComponentProps, PropsWithChildren } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { type ComponentProps, type PropsWithChildren, useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Keyboard, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { DangerZoneToken, EmptyStateToken, ErrorScreenToken, FormScreenToken, FormSectionToken, HeaderActionToken, LoadingScreenToken } from '@/theme/Token';
 import { colors, glow } from '@/theme/tokens';
 import { hapticTap } from '@/utils/haptics';
 import Button from '@/components/ui/Button';
@@ -12,25 +13,91 @@ type IconName = ComponentProps<typeof MaterialDesignIcons>['name'];
 
 /**
  * Pantalla con scroll para formularios. Tocar fuera de un campo cierra el
- * teclado (`keyboardShouldPersistTaps="handled"`) y en iOS el contenido se
- * corre solo para que el teclado no tape el botón de guardar.
+ * teclado (`keyboardShouldPersistTaps="handled"`), en iOS `automaticallyAdjustKeyboardInsets`
+ * corre el contenido y en Android medimos el solapamiento real del teclado
+ * (compatible con edge-to-edge y `adjustResize`) para encoger el scroll y
+ * mantener visible el campo activo.
  */
 export function FormScreen({ children, centered }: PropsWithChildren<{ centered?: boolean }>) {
+  const containerRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollYRef = useRef(0);
+  const pendingKeyboardTopRef = useRef<number | null>(null);
+  const [keyboardInset, setKeyboardInset] = useState(0);
+
+  const ensureFocusedVisible = useCallback((keyboardTop: number) => {
+    requestAnimationFrame(() => {
+      const focused = TextInput.State.currentlyFocusedInput();
+      if (!focused || typeof focused.measureInWindow !== 'function') return;
+      focused.measureInWindow((_ix, iy, _iw, ih) => {
+        const extra = iy + ih + 24 - keyboardTop;
+        if (extra > 0) {
+          scrollRef.current?.scrollTo({ y: Math.max(scrollYRef.current + extra, 0), animated: true });
+        }
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+
+    const showSub = Keyboard.addListener('keyboardDidShow', (event) => {
+      const keyboardTop = event.endCoordinates.screenY;
+      containerRef.current?.measureInWindow((_x, y, _w, height) => {
+        const overlap = Math.max(y + height - keyboardTop, 0);
+        setKeyboardInset((prev) => {
+          if (prev === overlap) {
+            ensureFocusedVisible(keyboardTop);
+          } else {
+            pendingKeyboardTopRef.current = keyboardTop;
+          }
+          return overlap;
+        });
+      });
+    });
+
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      pendingKeyboardTopRef.current = null;
+      setKeyboardInset(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [ensureFocusedVisible]);
+
   return (
-    <ScrollView
-      className="flex-1 bg-canvas"
-      contentContainerClassName={`gap-4 p-3 pb-6 ${centered ? 'flex-grow justify-center' : ''}`}
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-      automaticallyAdjustKeyboardInsets>
-      <View className="w-full max-w-[640px] gap-4 self-center">{children}</View>
-    </ScrollView>
+    <View
+      ref={containerRef}
+      className={FormScreenToken.container}
+      style={keyboardInset > 0 ? { paddingBottom: keyboardInset } : undefined}>
+      <ScrollView
+        ref={scrollRef}
+        className={FormScreenToken.container}
+        contentContainerClassName={`${FormScreenToken.content} ${centered ? FormScreenToken.centered : ''}`}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        scrollEventThrottle={16}
+        onScroll={(event) => {
+          scrollYRef.current = event.nativeEvent.contentOffset.y;
+        }}
+        onLayout={() => {
+          const keyboardTop = pendingKeyboardTopRef.current;
+          if (keyboardTop === null) return;
+          pendingKeyboardTopRef.current = null;
+          ensureFocusedVisible(keyboardTop);
+        }}
+        automaticallyAdjustKeyboardInsets>
+        <View className={FormScreenToken.inner}>{children}</View>
+      </ScrollView>
+    </View>
   );
 }
 
 export function LoadingScreen() {
   return (
-    <View className="flex-1 items-center justify-center bg-canvas">
+    <View className={LoadingScreenToken.container}>
       <ActivityIndicator color={colors.primary} size="large" />
     </View>
   );
@@ -39,8 +106,8 @@ export function LoadingScreen() {
 /** Cuando el detalle de algo no se pudo cargar: el porqué y la salida. */
 export function ErrorScreen({ message }: { message: string }) {
   return (
-    <View className="flex-1 justify-center gap-4 bg-canvas p-3">
-      <Heading level="h2" className="text-center">
+    <View className={ErrorScreenToken.container}>
+      <Heading level="h2" className={ErrorScreenToken.title}>
         No se pudo cargar
       </Heading>
       <Notice message={message} />
@@ -56,8 +123,8 @@ export function FormSection({
   children,
 }: PropsWithChildren<{ title: string; description?: string }>) {
   return (
-    <View className="gap-3 rounded-md bg-surface/60 p-3">
-      <View className="gap-1">
+    <View className={FormSectionToken.container}>
+      <View className={FormSectionToken.header}>
         <Heading level="h3">{title}</Heading>
         {!!description && <Caption>{description}</Caption>}
       </View>
@@ -77,12 +144,12 @@ export function EmptyState({
   message: string;
 }) {
   return (
-    <View className="items-center gap-2 px-4 py-6">
-      <MaterialDesignIcons name={icon} size={48} color={colors.disabledText} />
-      <Heading level="h3" className="text-center">
+    <View className={EmptyStateToken.container}>
+      <MaterialDesignIcons name={icon} size={EmptyStateToken.iconSize} color={colors.disabledText} />
+      <Heading level="h3" className={EmptyStateToken.text}>
         {title}
       </Heading>
-      <Body muted className="text-center">
+      <Body muted className={EmptyStateToken.text}>
         {message}
       </Body>
     </View>
@@ -108,10 +175,10 @@ export function HeaderAction({
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={8}
-      className="mr-3 h-[40px] flex-row items-center gap-1 rounded-full bg-primary px-3 active:opacity-80"
+      className={HeaderActionToken.container}
       style={{ boxShadow: glow.primary }}>
-      <MaterialDesignIcons name={icon} size={20} color={colors.inkInverted} />
-      <Text className="font-body-bold text-caption text-ink-inverted">Nuevo</Text>
+      <MaterialDesignIcons name={icon} size={HeaderActionToken.iconSize} color={colors.inkInverted} />
+      <Text className={HeaderActionToken.label}>Nuevo</Text>
     </Pressable>
   );
 }
@@ -132,8 +199,8 @@ export function DangerZone({
   disabled?: boolean;
 }) {
   return (
-    <View className="mt-4 gap-3 rounded-md border border-danger/40 p-3">
-      <Text className="font-body-semibold text-h3 text-danger">Zona de peligro</Text>
+    <View className={DangerZoneToken.container}>
+      <Text className={DangerZoneToken.title}>Zona de peligro</Text>
       <Caption>{description}</Caption>
       <Button text={buttonText} icon="delete-outline" variant="danger" onPress={onPress} disabled={disabled} />
     </View>

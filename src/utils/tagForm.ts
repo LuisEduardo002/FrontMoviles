@@ -17,6 +17,7 @@ export interface TagFormValues {
   longitude: string;
   isHidden: boolean;
   clueText: string;
+  riddleAnswer: string;
   cardTitle: string;
   cardImageUrl: string;
   cardFunFact: string;
@@ -32,6 +33,7 @@ export const TAG_DEFAULTS: TagFormValues = {
   longitude: '',
   isHidden: false,
   clueText: '',
+  riddleAnswer: '',
   cardTitle: '',
   cardImageUrl: '',
   cardFunFact: '',
@@ -44,6 +46,7 @@ export const TAG_RULES = {
   name: { required: 'El nombre es obligatorio', maxLength: { value: 100, message: 'Máximo 100 caracteres' } },
   description: { maxLength: { value: 500, message: 'Máximo 500 caracteres' } },
   clueText: { maxLength: { value: 300, message: 'Máximo 300 caracteres' } },
+  riddleAnswer: { maxLength: { value: 120, message: 'Máximo 120 caracteres' } },
   cardTitle: { maxLength: { value: 100, message: 'Máximo 100 caracteres' } },
   cardImageUrl: { maxLength: { value: 300, message: 'Máximo 300 caracteres' } },
   cardFunFact: { maxLength: { value: 500, message: 'Máximo 500 caracteres' } },
@@ -82,6 +85,7 @@ export function tagToForm(tag: NfcTag): TagFormValues {
     longitude: String(tag.longitude),
     isHidden: tag.isHidden,
     clueText: tag.clueText ?? '',
+    riddleAnswer: tag.riddleAnswer ?? '',
     cardTitle: tag.cardTitle ?? '',
     cardImageUrl: tag.cardImageUrl ?? '',
     cardFunFact: tag.cardFunFact ?? '',
@@ -100,6 +104,7 @@ export function formToCreateTag(values: TagFormValues): CreateTagDto {
     pointsReward: Number(values.pointsReward),
     isHidden: values.isHidden,
     clueText: values.clueText.trim() || undefined,
+    riddleAnswer: values.isHidden ? values.riddleAnswer.trim() || undefined : undefined,
     cardTitle: values.cardTitle.trim() || undefined,
     cardImageUrl: values.cardImageUrl.trim() || undefined,
     cardFunFact: values.cardFunFact.trim() || undefined,
@@ -123,6 +128,7 @@ export function formToUpdateTag(values: TagFormValues, dirty: Dirty): UpdateTagD
   if (dirty.longitude) patch.longitude = Number(values.longitude);
   if (dirty.isHidden) patch.isHidden = values.isHidden;
   if (dirty.clueText) patch.clueText = values.clueText.trim();
+  if (dirty.riddleAnswer) patch.riddleAnswer = values.riddleAnswer.trim();
   if (dirty.cardTitle) patch.cardTitle = values.cardTitle.trim();
   if (dirty.cardImageUrl) patch.cardImageUrl = values.cardImageUrl.trim();
   if (dirty.cardFunFact) patch.cardFunFact = values.cardFunFact.trim();

@@ -18,7 +18,14 @@
  * calcar `AdminEvent.id` y se vuelve a convertir a número al enviarlo.
  */
 
-import type { CreateTagDto, CreateTagResult, NfcTag, PlayerTag, UpdateTagDto } from '@/types';
+import type {
+  CreateTagDto,
+  CreateTagResult,
+  NfcTag,
+  PlayerTag,
+  SolveRiddleResult,
+  UpdateTagDto,
+} from '@/types';
 import { request } from '@/api/client';
 
 const PATH = '/nfc-tags';
@@ -33,6 +40,7 @@ interface RawNfcTag {
   longitude: number;
   is_hidden: boolean;
   clue_text: string | null;
+  riddle_answer: string | null;
   card_title: string | null;
   card_image_url: string | null;
   card_fun_fact: string | null;
@@ -50,6 +58,7 @@ function mapTag(raw: RawNfcTag): NfcTag {
     longitude: raw.longitude,
     isHidden: raw.is_hidden,
     clueText: raw.clue_text,
+    riddleAnswer: raw.riddle_answer,
     cardTitle: raw.card_title,
     cardImageUrl: raw.card_image_url,
     cardFunFact: raw.card_fun_fact,
@@ -95,6 +104,8 @@ interface RawPlayerTag {
   longitude: number | null;
   is_hidden: boolean;
   clue_text: string | null;
+  has_riddle: boolean;
+  riddle_solved: boolean;
   event_id: number | null;
   found_by_me: boolean;
   found_at: string | null;
@@ -113,6 +124,8 @@ function mapPlayerTag(raw: RawPlayerTag): PlayerTag {
     longitude: raw.longitude,
     isHidden: raw.is_hidden,
     clueText: raw.clue_text,
+    hasRiddle: raw.has_riddle,
+    riddleSolved: raw.riddle_solved,
     eventId: raw.event_id == null ? null : String(raw.event_id),
     foundByMe: raw.found_by_me,
     foundAt: raw.found_at,
@@ -126,4 +139,9 @@ function mapPlayerTag(raw: RawPlayerTag): PlayerTag {
 export async function listPlayerTags(eventId?: string): Promise<PlayerTag[]> {
   const rows = await request<RawPlayerTag[]>(eventId ? `${PATH}?eventId=${eventId}` : PATH);
   return rows.map(mapPlayerTag);
+}
+
+/** Envía la respuesta del acertijo de un tag oculto para desbloquear su ubicación. */
+export function solveTagRiddle(id: string, answer: string): Promise<SolveRiddleResult> {
+  return request<SolveRiddleResult>(`${PATH}/${id}/solve-riddle`, { answer }, 'POST');
 }

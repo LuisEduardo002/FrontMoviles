@@ -3,6 +3,7 @@ import { listEvents } from '@/api/events';
 import { listPlayerTags } from '@/api/tags';
 import { useFocusLoad } from '@/hooks/useFocusLoad';
 import type { AdminEvent, PlayerTag } from '@/types';
+import { reconcileEventReminders } from '@/utils/notifications';
 
 export interface EventProgress {
   found: number;
@@ -12,6 +13,7 @@ export interface EventProgress {
 /** Los tags solo dan el progreso: si fallan, los eventos se siguen mostrando. */
 async function loadPlayerEvents() {
   const [events, tags] = await Promise.all([listEvents(), listPlayerTags().catch(() => [] as PlayerTag[])]);
+  void reconcileEventReminders(events);
   return { events, tags };
 }
 
