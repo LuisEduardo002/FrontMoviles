@@ -4,7 +4,7 @@ import Card from '@/components/ui/Card';
 import { Body, Caption, Heading } from '@/components/ui/Typography';
 import { CardTitleRowToken } from '@/theme/Token';
 import type { AdminEvent } from '@/types';
-import { formatDate } from '@/utils/format';
+import { formatDateTime } from '@/utils/format';
 
 /** Un evento en la lista del admin: nombre, estado, fechas y descripción. */
 export default function EventCard({ event, onOpen }: { event: AdminEvent; onOpen: () => void }) {
@@ -17,7 +17,7 @@ export default function EventCard({ event, onOpen }: { event: AdminEvent; onOpen
         <Badge text={event.isActive ? 'Activo' : 'Inactivo'} tone={event.isActive ? 'primary' : 'muted'} />
       </View>
       <Caption>
-        {formatDate(event.startDate)} → {formatDate(event.endDate)}
+        {formatDateTime(event.startDate)} → {formatDateTime(event.endDate)}
       </Caption>
       {!!event.description && (
         <Body muted numberOfLines={2}>

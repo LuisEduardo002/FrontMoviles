@@ -1,4 +1,4 @@
-import { Controller, type Control } from 'react-hook-form';
+import { Controller, useWatch, type Control } from 'react-hook-form';
 import type { AdminEvent } from '@/types';
 import {
   TAG_RULES,
@@ -29,6 +29,8 @@ export default function TagForm({
   control: Control<TagFormValues>;
   events: AdminEvent[];
 }) {
+  const isHidden = useWatch({ control, name: 'isHidden' });
+
   return (
     <>
       <FormSection title="Identificación">
@@ -82,7 +84,7 @@ export default function TagForm({
 
       <FormSection
         title="Visibilidad"
-        description="Un tag oculto no muestra su ubicación: el jugador solo recibe la pista.">
+        description="Un tag oculto esconde su ubicación: el jugador ve la pista y, si pones respuesta, resuelve el acertijo para revelarla.">
         <Controller
           control={control}
           name="isHidden"
@@ -93,12 +95,23 @@ export default function TagForm({
         <Field
           control={control}
           name="clueText"
-          label="Pista (opcional)"
-          placeholder="Busca donde canta el agua"
+          label={isHidden ? 'Pista o acertijo (opcional)' : 'Pista (opcional)'}
+          placeholder={isHidden ? '¿Qué templo vigila la plaza?' : 'Busca donde canta el agua'}
           multiline
           numberOfLines={2}
           rules={TAG_RULES.clueText}
         />
+        {isHidden && (
+          <Field
+            control={control}
+            name="riddleAnswer"
+            label="Respuesta del acertijo (opcional)"
+            hint="No distingue mayúsculas ni tildes. Si queda vacía, el tag no se revela antes de escanear."
+            placeholder="Catedral Basílica"
+            autoCapitalize="sentences"
+            rules={TAG_RULES.riddleAnswer}
+          />
+        )}
       </FormSection>
 
       <FormSection title="Recompensa" description="Lo que gana el jugador al escanearlo.">

@@ -276,7 +276,7 @@ export const AlertToken = {
 //pantallas
 /** Ingreso y registro: la marca arriba y el enlace para cambiar de una a otra. */
 export const AuthToken = {
-  header: 'items-center gap-2 py-5',
+  header: 'items-center gap-2 py-3',
   brand: 'font-data-black text-display text-primary',
   brandGlowRadius: 16,
   slogan: 'text-center',
@@ -400,6 +400,7 @@ export const PlayerTagCardToken = {
   badges: 'flex-row flex-wrap gap-2',
   clue: 'flex-row gap-2 rounded-sm bg-secondary/10 p-2',
   clueText: 'flex-1 font-body text-body text-secondary',
+  riddleBox: 'gap-2 pt-1',
   iconSize: 18,
 } as const;
 

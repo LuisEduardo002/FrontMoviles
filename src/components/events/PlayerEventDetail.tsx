@@ -5,9 +5,11 @@ import PlayerTagCard from '@/components/tags/PlayerTagCard';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
+import Notice from '@/components/ui/Notice';
 import ProgressBar from '@/components/ui/ProgressBar';
 import { EmptyState, ErrorScreen, LoadingScreen } from '@/components/ui/Screen';
 import { Body, Caption, Heading } from '@/components/ui/Typography';
+import { useEventNotification } from '@/hooks/useEventNotification';
 import { usePlayerEvent } from '@/hooks/usePlayerEvent';
 import { PlayerEventDetailToken, ScrollScreenToken } from '@/theme/Token';
 import { colors } from '@/theme/tokens';
@@ -19,7 +21,8 @@ import { formatDateTime } from '@/utils/format';
  * faltan. La carga vive en `usePlayerEvent`.
  */
 export default function PlayerEventDetail({ id }: { id: string }) {
-  const { event, tags, phase, found, isLoading, isRefreshing, error, refresh } = usePlayerEvent(id);
+  const { event, tags, phase, found, isLoading, isRefreshing, error, refresh, revealTag } = usePlayerEvent(id);
+  const reminder = useEventNotification(event);
 
   if (isLoading) return <LoadingScreen />;
   if (!event || !phase) return <ErrorScreen message={error ?? 'Evento no encontrado.'} />;
@@ -28,6 +31,8 @@ export default function PlayerEventDetail({ id }: { id: string }) {
     <ScrollView
       className={ScrollScreenToken.container}
       contentContainerClassName={ScrollScreenToken.content}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       refreshControl={
         <RefreshControl refreshing={isRefreshing} onRefresh={refresh} tintColor={colors.primary} />
       }>
@@ -46,6 +51,29 @@ export default function PlayerEventDetail({ id }: { id: string }) {
           {phase === 'live' && (
             <Button text="Escanear un tag" icon="qrcode-scan" onPress={() => router.navigate('/(tabs)/scan')} />
           )}
+          {phase === 'upcoming' && (
+            <>
+              <Button
+                text={
+                  reminder.scheduledAt
+                    ? 'Cancelar recordatorio'
+                    : reminder.isBusy
+                      ? 'Programando…'
+                      : 'Recordarme 1 h antes'
+                }
+                icon={reminder.scheduledAt ? 'bell-off-outline' : 'bell-ring-outline'}
+                variant={reminder.scheduledAt ? 'secondary' : 'primary'}
+                disabled={reminder.isBusy}
+                onPress={() => void reminder.toggle()}
+              />
+              {!!reminder.scheduledAt && (
+                <Notice
+                  tone="success"
+                  message={`Recordatorio activo para el ${formatDateTime(reminder.scheduledAt.toISOString())}.`}
+                />
+              )}
+            </>
+          )}
           <Button
             text="Chat del evento"
             icon="forum"
@@ -61,7 +89,14 @@ export default function PlayerEventDetail({ id }: { id: string }) {
       {tags.length === 0 ? (
         <EmptyState icon="nfc-variant-off" title="Sin tags todavía" message="Este evento aún no tiene tags publicados." />
       ) : (
-        tags.map((tag) => <PlayerTagCard key={tag.id} tag={tag} canHunt={phase === 'live'} />)
+        tags.map((tag) => (
+          <PlayerTagCard
+            key={tag.id}
+            tag={tag}
+            canHunt={phase === 'live'}
+            onRiddleSolved={revealTag}
+          />
+        ))
       )}
     </ScrollView>
   );

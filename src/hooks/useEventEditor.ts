@@ -6,6 +6,7 @@ import type { AdminEvent } from '@/types';
 import { confirmDestructive } from '@/utils/dialog';
 import { EVENT_DEFAULTS, eventToForm, formToUpdateEvent, type EventFormValues } from '@/utils/eventForm';
 import { hapticError, hapticSuccess } from '@/utils/haptics';
+import { cancelEventReminder, reconcileSingleEventReminder } from '@/utils/notifications';
 
 /**
  * Detalle editable de un evento: lo carga, guarda solo lo que cambió y lo
@@ -17,7 +18,7 @@ export function useEventEditor(id: string) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isDeleting, setDeleting] = useState(false);
   const [saved, setSaved] = useState(false);
-  const { control, handleSubmit, setError, reset, getValues, formState } = useForm<EventFormValues>({
+  const { control, handleSubmit, setError, reset, formState } = useForm<EventFormValues>({
     defaultValues: EVENT_DEFAULTS,
   });
 
@@ -43,6 +44,7 @@ export function useEventEditor(id: string) {
       setEvent(updated);
       reset(eventToForm(updated));
       setSaved(true);
+      void reconcileSingleEventReminder(updated);
       hapticSuccess();
     } catch (failure) {
       hapticError();
@@ -60,6 +62,7 @@ export function useEventEditor(id: string) {
     try {
       setDeleting(true);
       await deleteEvent(event.id);
+      void cancelEventReminder(event.id);
       hapticSuccess();
       router.back();
     } catch (failure) {
@@ -74,7 +77,6 @@ export function useEventEditor(id: string) {
     isLoading,
     loadError,
     control,
-    getStartDate: () => getValues('startDate'),
     save,
     remove,
     error: formState.errors.root?.message,

@@ -8,7 +8,7 @@ import { EVENT_DEFAULTS, formToCreateEvent, type EventFormValues } from '@/utils
 
 /** Pantalla de crear evento. La lógica vive en `useCreateForm`. */
 export default function EventCreate() {
-  const { control, getValues, submit, error, isSubmitting } = useCreateForm<EventFormValues, ReturnType<typeof formToCreateEvent>>({
+  const { control, submit, error, isSubmitting } = useCreateForm<EventFormValues, ReturnType<typeof formToCreateEvent>>({
     defaults: EVENT_DEFAULTS,
     toPayload: formToCreateEvent,
     create: createEvent,
@@ -16,7 +16,7 @@ export default function EventCreate() {
 
   return (
     <FormScreen>
-      <EventForm control={control} getStartDate={() => getValues('startDate')} />
+      <EventForm control={control} />
       <Notice message={error} />
       <Button text={isSubmitting ? 'Creando…' : 'Crear evento'} onPress={submit} disabled={isSubmitting} />
     </FormScreen>

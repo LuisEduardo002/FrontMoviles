@@ -23,17 +23,44 @@ export function formatDateTime(iso: string): string {
   });
 }
 
-/** Valida el formato que piden los formularios: YYYY-MM-DD. */
+/** Valida los formatos que piden los formularios: YYYY-MM-DD y HH:MM (24 h). */
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/** Convierte una fecha ISO del backend al formato corto usado por los campos. */
-export function toDateInputValue(value: string): string {
-  return value.slice(0, 10);
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
 }
 
-/** Convierte YYYY-MM-DD al ISO que esperan los DTOs de eventos. */
-export function toApiDate(value: string): string {
-  return `${value}T12:00:00.000Z`;
+/** Verifica formato AAAA-MM-DD y que el mes y día existan en el calendario. */
+export function isValidDateInput(value: string): boolean {
+  if (!DATE_RE.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const parsed = new Date(year, month - 1, day);
+  return parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day;
+}
+
+/** Convierte una fecha ISO del backend a la fecha local YYYY-MM-DD usada por los formularios. */
+export function toDateInputValue(value: string): string {
+  const date = new Date(value.length === 10 ? `${value}T12:00:00` : value);
+  if (Number.isNaN(date.getTime())) return value.slice(0, 10);
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+/** Extrae la hora local HH:MM (24 h) de una fecha ISO del backend. */
+export function toTimeInputValue(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '12:00';
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
+/**
+ * Convierte fecha local YYYY-MM-DD y hora HH:MM al ISO que esperan los DTOs de eventos.
+ * Construye el Date en hora local para coincidir con `formatDateTime` y los avisos 1 h antes.
+ */
+export function toApiDate(value: string, time = '12:00'): string {
+  const [year, month, day] = value.split('-').map(Number);
+  const [hour = 12, minute = 0] = time.split(':').map(Number);
+  return new Date(year, month - 1, day, hour, minute, 0, 0).toISOString();
 }
 
 /** Hoy en YYYY-MM-DD, para precargar `scannedAt` en el formulario de escaneos. */

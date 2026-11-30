@@ -5,14 +5,16 @@
  */
 
 import type { AdminEvent, CreateEventDto, UpdateEventDto } from '@/types';
-import { toApiDate, toDateInputValue } from '@/utils/format';
+import { toApiDate, toDateInputValue, toTimeInputValue } from '@/utils/format';
 
-/** Valores del formulario de eventos: fechas como texto AAAA-MM-DD. */
+/** Valores del formulario de eventos: fechas como AAAA-MM-DD y horas como HH:MM (24 h). */
 export interface EventFormValues {
   name: string;
   description: string;
   startDate: string;
+  startTime: string;
   endDate: string;
+  endTime: string;
   isActive: boolean;
 }
 
@@ -20,7 +22,9 @@ export const EVENT_DEFAULTS: EventFormValues = {
   name: '',
   description: '',
   startDate: '',
+  startTime: '09:00',
   endDate: '',
+  endTime: '18:00',
   isActive: true,
 };
 
@@ -30,7 +34,9 @@ export function eventToForm(event: AdminEvent): EventFormValues {
     name: event.name,
     description: event.description ?? '',
     startDate: toDateInputValue(event.startDate),
+    startTime: toTimeInputValue(event.startDate),
     endDate: toDateInputValue(event.endDate),
+    endTime: toTimeInputValue(event.endDate),
     isActive: event.isActive,
   };
 }
@@ -40,8 +46,8 @@ export function formToCreateEvent(values: EventFormValues): CreateEventDto {
   return {
     name: values.name.trim(),
     description: values.description.trim() || undefined,
-    startDate: toApiDate(values.startDate.trim()),
-    endDate: toApiDate(values.endDate.trim()),
+    startDate: toApiDate(values.startDate.trim(), values.startTime.trim()),
+    endDate: toApiDate(values.endDate.trim(), values.endTime.trim()),
     isActive: values.isActive,
   };
 }
@@ -53,8 +59,12 @@ export function formToUpdateEvent(values: EventFormValues, dirty: Dirty): Update
   const patch: UpdateEventDto = {};
   if (dirty.name) patch.name = values.name.trim();
   if (dirty.description) patch.description = values.description.trim();
-  if (dirty.startDate) patch.startDate = toApiDate(values.startDate.trim());
-  if (dirty.endDate) patch.endDate = toApiDate(values.endDate.trim());
+  if (dirty.startDate || dirty.startTime) {
+    patch.startDate = toApiDate(values.startDate.trim(), values.startTime.trim());
+  }
+  if (dirty.endDate || dirty.endTime) {
+    patch.endDate = toApiDate(values.endDate.trim(), values.endTime.trim());
+  }
   if (dirty.isActive) patch.isActive = values.isActive;
   return patch;
 }
